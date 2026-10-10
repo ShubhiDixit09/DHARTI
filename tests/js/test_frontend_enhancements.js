@@ -79,8 +79,8 @@ assert(indexHtml.includes('id="kisan-portal-modal"'), "index.html contains kisan
 assert(indexHtml.includes('class="lifecycle-stepper-section"'), "index.html contains 5-stage lifecycle stepper");
 assert(indexHtml.includes('id="btn-quick-award-calc"'), "index.html contains btn-quick-award-calc in header");
 assert(indexHtml.includes('id="btn-quick-kisan-portal"'), "index.html contains btn-quick-kisan-portal in header");
-assert(indexHtml.includes('src="js/award_calculator.js?v=1.0.0"'), "index.html imports award_calculator.js");
-assert(indexHtml.includes('src="js/kisan_portal.js?v=1.0.0"'), "index.html imports kisan_portal.js");
+assert(indexHtml.includes('src="js/award_calculator.js'), "index.html imports award_calculator.js");
+assert(indexHtml.includes('src="js/kisan_portal.js'), "index.html imports kisan_portal.js");
 
 // 5. Verify styles.css contains corresponding CSS classes
 const cssPath = path.join(__dirname, "../../web/css/styles.css");

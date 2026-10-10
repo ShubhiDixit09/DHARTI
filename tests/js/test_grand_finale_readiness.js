@@ -43,8 +43,8 @@ assert(dataStoreCode.includes("const NATIONAL_CORRIDORS_DATA = {"), "NATIONAL_CO
 assert(dataStoreCode.includes('"NHAI-NE7-PKG-04"'), "Corridor 1 (NE-7 Bengaluru-Chennai) present");
 assert(dataStoreCode.includes('"NHAI-NE4-PKG-17"'), "Corridor 2 (NE-4 Vadodara-Kim) present");
 assert(dataStoreCode.includes('"NHAI-NE5-PKG-05"'), "Corridor 3 (NE-5 Delhi-Amritsar-Katra) present");
-assert(dataStoreCode.includes('"NHAI-EC-RV-PKG-02"'), "Corridor 4 (Ranchi-Varanasi EC) present");
-assert(dataStoreCode.includes('"NHAI-EC-RVP-PKG-08"'), "Corridor 5 (Raipur-Vizag EC) present");
+assert(dataStoreCode.includes('"NHAI-NH319B-PKG-06"'), "Corridor 4 (Varanasi-Ranchi-Kolkata EC) present");
+assert(dataStoreCode.includes('"NHAI-NE2-PKG-02"'), "Corridor 5 (Eastern Peripheral Expressway) present");
 
 // 3. Evaluate simulated corridor loader logic
 global.window = global;
