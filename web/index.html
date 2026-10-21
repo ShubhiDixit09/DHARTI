@@ -316,7 +316,7 @@
       </div>
 
       <!-- COMPACT EVALUATOR SPOTLIGHT STRIP: INTERACTIVE GIS CADASTRAL MAP SHORTCUT -->
-      <div class="gis-spotlight-hero-card gis-spotlight-compact" onclick="window.navigateToGisMap(118)" title="Click to view interactive GIS Cadastral Map">
+      <div class="gis-spotlight-hero-card gis-spotlight-compact" id="spotlight-strip-card" onclick="window.navigateToGisMap(118)" title="Click to view interactive GIS Cadastral Map">
         <div class="gis-spotlight-compact-left">
           <div class="gis-spotlight-icon-badge">
             <span class="gis-live-pulse-dot"></span>
@@ -324,18 +324,18 @@
           </div>
           <div class="gis-spotlight-text-group">
             <div class="gis-spotlight-headline-line">
-              <strong class="gis-spotlight-title" data-i18n="gis_spotlight_title">Live 12.0 Km Corridor Cadastral Alignment &amp; High Court Stay Map</strong>
+              <strong class="gis-spotlight-title" id="spotlight-corridor-name" data-i18n="gis_spotlight_title">Live 12.0 Km Corridor Cadastral Alignment &amp; High Court Stay Map</strong>
               <span class="gis-spotlight-pill-30s">⚡ 30-Sec Tour</span>
-              <span class="gis-chip chip-danger">⚠️ Sy 118/2A Stay (Km 5.0)</span>
-              <span class="gis-chip">📍 6 Parcels</span>
+              <span class="gis-chip chip-danger" id="spotlight-bottleneck-chip">⚠️ Sy 118/2A Stay (Km 5.0)</span>
+              <span class="gis-chip" id="spotlight-parcels-count">📍 6 Parcels</span>
             </div>
-            <p class="gis-spotlight-desc" data-i18n="gis_spotlight_desc">
+            <p class="gis-spotlight-desc" id="spotlight-desc-text" data-i18n="gis_spotlight_desc">
               Directly inspect Bhoomi Rashi cadastral polygons, RoW centerlines, satellite imagery &amp; ex-parte High Court injunction at Km 5.0.
             </p>
           </div>
         </div>
         <div class="gis-spotlight-compact-right" style="display: flex; align-items: center; gap: 8px;">
-          <button class="btn-gis-spotlight-launch btn-gis-compact" onclick="event.stopPropagation(); window.navigateToGisMap(118);">
+          <button class="btn-gis-spotlight-launch btn-gis-compact" id="btn-spotlight-explore" onclick="event.stopPropagation(); window.navigateToGisMap(118);">
             <span>🚀 Explore Map</span>
             <span class="btn-gis-arrow">&rarr;</span>
           </button>
@@ -857,6 +857,8 @@
       
       <!-- Role Command & Context Banner (Adapts dynamically by Role) -->
       <div id="role-command-banner-container"></div>
+      <!-- Active Dataset & Recommended Officer Workflow Guidance Container -->
+      <div id="active-ingestion-guidance-container"></div>
 
       <!-- 5-STAGE STATUTORY LIFECYCLE STEPPER -->
       <section class="lifecycle-stepper-section" aria-label="Statutory Land Acquisition Lifecycle Journey">

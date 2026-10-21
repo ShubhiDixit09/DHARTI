@@ -10840,3 +10840,242 @@ body.map-fullscreen-active .panel-card.map-card-expanded-fullscreen {
   flex-shrink: 0;
 }
 
+
+/* Active Ingestion & Recommended Officer Workflow Banner */
+.ingestion-guidance-banner {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1.5px solid #cbd5e1;
+  border-left: 5px solid #002147;
+  border-radius: 6px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 12px rgba(0, 33, 71, 0.06);
+}
+
+.igb-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 14px;
+}
+
+.igb-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.igb-badge-live {
+  background: #002147;
+  color: #fbbf24;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.igb-badge-live .igb-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
+  animation: pulse-green 1.6s infinite;
+}
+
+.igb-corridor-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #002147;
+  letter-spacing: -0.01em;
+}
+
+.igb-provenance-pill {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+}
+
+.igb-security-seal {
+  font-size: 0.70rem;
+  font-family: var(--font-mono, monospace);
+  color: #475569;
+  background: #f1f5f9;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+}
+
+.igb-metrics-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.igb-metric-chip {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #334155;
+}
+
+.igb-metric-chip strong {
+  color: #002147;
+  font-weight: 700;
+}
+
+.igb-metric-chip.chip-alert {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.igb-metric-chip.chip-alert strong {
+  color: #b91c1c;
+}
+
+.igb-metric-chip.chip-success {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.igb-metric-chip.chip-success strong {
+  color: #15803d;
+}
+
+.igb-workflow-heading {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #64748b;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.igb-workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.igb-step-card {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.igb-step-card:hover {
+  border-color: #002147;
+  box-shadow: 0 4px 10px rgba(0, 33, 71, 0.08);
+  transform: translateY(-2px);
+}
+
+.igb-step-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.igb-step-number {
+  background: #002147;
+  color: #ffffff;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.igb-step-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #002147;
+  line-height: 1.25;
+}
+
+.igb-step-desc {
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.4;
+  margin-bottom: 10px;
+  flex-grow: 1;
+}
+
+.igb-step-action-btn {
+  background: #f8fafc;
+  color: #002147;
+  border: 1.5px solid #002147;
+  border-radius: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.igb-step-action-btn:hover {
+  background: #002147;
+  color: #ffffff;
+}
+
+.igb-step-action-btn.btn-action-primary {
+  background: #002147;
+  color: #ffffff;
+}
+
+.igb-step-action-btn.btn-action-primary:hover {
+  background: #0a3d75;
+  border-color: #0a3d75;
+}
+
+.igb-step-action-btn.btn-action-success {
+  background: #15803d;
+  color: #ffffff;
+  border-color: #15803d;
+}
+
+.igb-step-action-btn.btn-action-success:hover {
+  background: #166534;
+  border-color: #166534;
+}

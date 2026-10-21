@@ -625,12 +625,21 @@ class LiveDataConnector {
       );
     }
 
-    // Refresh UI & Map
+    // Refresh UI, Ribbon & Officer Workflow Console
     if (window.app) {
-      window.app.updateUI();
+      if (typeof window.app.syncIngestedCorridor === "function") {
+        window.app.syncIngestedCorridor({
+          project_name: projectName,
+          alignment_length_km: alignmentLength,
+          source_label: sourceLabel,
+          sha256: sha256Hex
+        }, parsedParcels);
+      } else {
+        window.app.updateUI();
+      }
       window.app.switchTab("cockpit");
       window.app.showNotification(
-        `✅ Successfully Ingested ${parsedParcels.length} parcels from ${sourceLabel}! Map & PCI synchronized.`,
+        "✅ Successfully Ingested " + parsedParcels.length + " parcels from " + sourceLabel + "! Physical Ribbon, Map & Officer Workflow synchronized.",
         "success"
       );
     }

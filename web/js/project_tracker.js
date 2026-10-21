@@ -803,6 +803,14 @@ class ProjectTracker {
 
     // Call Pure C++17 Corridor Risk Scoring Engine
     this.evaluateCorridorRiskWithCxx(p);
+
+    // Synchronize Guidance Banner and GIS Spotlight Strip
+    if (window.app && typeof window.app.renderIngestionGuidanceBanner === "function") {
+      window.app.renderIngestionGuidanceBanner(p, window.dataStore ? window.dataStore.parcels : []);
+    }
+    if (window.app && typeof window.app.updateSpotlightStrip === "function") {
+      window.app.updateSpotlightStrip(p, window.dataStore ? window.dataStore.parcels : []);
+    }
   }
 
   async evaluateCorridorRiskWithCxx(p) {
@@ -1011,6 +1019,218 @@ class ProjectTracker {
     }, 7000);
   }
 
+  updateHighwayRibbonFromParcels(p, parcels = []) {
+    if (!p) return;
+    this.isRibbonUnlocked = false;
+
+    const titleEl = document.getElementById("ribbon-corridor-title");
+    const subEl = document.getElementById("ribbon-corridor-sub");
+    const pciDisplay = document.getElementById("ribbon-pci-display");
+    const pciStatus = document.getElementById("ribbon-pci-status-text");
+    const mFrontage = document.getElementById("ribbon-m-frontage");
+    const mFrontageSub = document.getElementById("ribbon-m-frontage-sub");
+    const mBottleneck = document.getElementById("ribbon-m-bottleneck");
+    const mBottleneckSub = document.getElementById("ribbon-m-bottleneck-sub");
+    const mCompensation = document.getElementById("ribbon-m-compensation");
+    const mDelay = document.getElementById("ribbon-m-delay");
+    const milestonesEl = document.getElementById("highway-milestones");
+    const segTrack = document.getElementById("highway-segments-track");
+    const tileBottleneck = document.getElementById("ribbon-tile-bottleneck");
+    const btnSimulate = document.getElementById("btn-ribbon-simulate");
+    const btnIcon = document.getElementById("ribbon-btn-icon");
+    const btnText = document.getElementById("ribbon-btn-text");
+
+    const isHindi = document.documentElement.lang === 'hi' || (window.i18n && window.i18n.currentLang === 'hi');
+
+    if (btnSimulate) {
+      btnSimulate.classList.remove("is-unlocked");
+      if (btnIcon) btnIcon.innerText = "⚡";
+      if (btnText) btnText.innerText = isHindi ? "स्थगन समाधान एवं सतत अग्रभाग अनलॉक अनुकरण करें" : "Simulate Injunction Vacation & Continuous Frontage Unlock";
+    }
+
+    if (tileBottleneck) tileBottleneck.classList.remove("unlocked");
+    if (pciDisplay) pciDisplay.classList.remove("unlocked");
+    if (pciStatus) pciStatus.classList.remove("unlocked");
+
+    const len = Number(p.corridor_length_km || p.alignment_length_km || (parcels.length ? Math.max(...parcels.map(x => Number(x.chainage_end_km) || 0)) : 12.0)) || 12.0;
+
+    const sorted = [...parcels].sort((a, b) => (Number(a.chainage_start_km) || 0) - (Number(b.chainage_start_km) || 0));
+
+    const isReady = (x) => {
+      const st = (x.state || "").toLowerCase();
+      const pciSt = (x.pci_status || "").toLowerCase();
+      return (st === "constructionready" || st === "possessionconfirmed" || pciSt === "ready" || x.status === "Ready") && !x.court_stay && !x.active_stay;
+    };
+
+    let contiguousEnd = 0.0;
+    let firstBottleneck = null;
+    let contiguousParcels = [];
+
+    for (let i = 0; i < sorted.length; i++) {
+      const parcel = sorted[i];
+      const pStart = Number(parcel.chainage_start_km) || 0;
+      const pEnd = Number(parcel.chainage_end_km) || pStart;
+
+      if (isReady(parcel)) {
+        if (pStart <= contiguousEnd + 0.1) {
+          contiguousEnd = Math.max(contiguousEnd, pEnd);
+          contiguousParcels.push(parcel);
+        } else {
+          break;
+        }
+      } else {
+        firstBottleneck = parcel;
+        break;
+      }
+    }
+
+    if (!firstBottleneck) {
+      firstBottleneck = sorted.find(x => !isReady(x)) || null;
+    }
+
+    const pciPct = len > 0 ? Math.min(100.0, Math.max(0.0, (contiguousEnd / len) * 100)) : 100.0;
+    const pciStr = pciPct.toFixed(1) + "%";
+
+    const frozenEscrow = sorted.filter(x => !isReady(x)).reduce((sum, x) => sum + (Number(x.sanctioned_amount_inr) || 0), 0);
+    const frozenCr = (frozenEscrow / 1e7).toFixed(2);
+    const delayCr = ((len - contiguousEnd) * 1.5).toFixed(1);
+
+    const bStart = firstBottleneck ? (Number(firstBottleneck.chainage_start_km) || contiguousEnd) : 0;
+    const bEnd = firstBottleneck ? (Number(firstBottleneck.chainage_end_km) || (bStart + 1.5)) : 0;
+    const bLabel = firstBottleneck ? (firstBottleneck.parcel_id || firstBottleneck.survey_number || "Disputed") : "";
+
+    const statusEn = firstBottleneck ? ("⚠️ Frontage Severed at Km " + bStart.toFixed(1)) : "✓ Continuous Frontage Fully Handed Over";
+    const statusHi = firstBottleneck ? ("⚠️ " + bStart.toFixed(1) + " किमी पर अग्रभाग बाधित") : "✓ संपूर्ण सतत अग्रभाग पूर्णतः हस्तांतरित";
+
+    const bottleneckEn = firstBottleneck ? ("Parcel P-" + bLabel + " (Km " + bStart.toFixed(1) + " - " + bEnd.toFixed(1) + ")") : "Zero Bottlenecks Detected";
+    const bottleneckHi = firstBottleneck ? ("भूखंड P-" + bLabel + " (किमी " + bStart.toFixed(1) + " - " + bEnd.toFixed(1) + ")") : "शून्य रुकावटें मिलीं";
+
+    const bottleneckSubEn = firstBottleneck ? (firstBottleneck.stay_details || firstBottleneck.exception_type || "Court Stay / Injunction Imposed") : "All Statutory Invariants Satisfied";
+    const bottleneckSubHi = firstBottleneck ? "न्यायालय स्थगन / वैधानिक विवाद" : "सभी वैधानिक नियम पूर्णतः संतुष्ट";
+
+    const frontageSubEn = contiguousParcels.length > 0 ? ("P-" + (contiguousParcels[0].parcel_id || contiguousParcels[0].survey_number) + " to P-" + (contiguousParcels[contiguousParcels.length - 1].parcel_id || contiguousParcels[contiguousParcels.length - 1].survey_number) + " contiguous") : "No contiguous frontage";
+    const frontageSubHi = contiguousParcels.length > 0 ? ("P-" + (contiguousParcels[0].parcel_id || contiguousParcels[0].survey_number) + " से P-" + (contiguousParcels[contiguousParcels.length - 1].parcel_id || contiguousParcels[contiguousParcels.length - 1].survey_number) + " सतत जुड़ा") : "कोई सतत अग्रभाग नहीं";
+
+    const milestones = [
+      { label: "Km 0.0 (Start)" },
+      { label: "Km " + (len * 0.25).toFixed(1) },
+      firstBottleneck ? { label: "Km " + bStart.toFixed(1) + " (Severance)", alert: true } : { label: "Km " + (len * 0.5).toFixed(1) },
+      firstBottleneck ? { label: "Km " + bEnd.toFixed(1), alert: true } : { label: "Km " + (len * 0.75).toFixed(1) },
+      { label: "Km " + len.toFixed(1) + " (End)" }
+    ];
+
+    const milestonesHi = [
+      { label: "किमी 0.0 (प्रारंभ)" },
+      { label: "किमी " + (len * 0.25).toFixed(1) },
+      firstBottleneck ? { label: "किमी " + bStart.toFixed(1) + " (बाधा)", alert: true } : { label: "किमी " + (len * 0.5).toFixed(1) },
+      firstBottleneck ? { label: "किमी " + bEnd.toFixed(1), alert: true } : { label: "किमी " + (len * 0.75).toFixed(1) },
+      { label: "किमी " + len.toFixed(1) + " (समाप्त)" }
+    ];
+
+    let segments = [];
+    let segmentsHi = [];
+
+    if (!firstBottleneck || pciPct >= 99.9) {
+      segments = [{ type: "paved", flex: 100, label: "✓ 0.0 - " + len.toFixed(1) + " Km (Fully Handed Over & Open)", traffic: true }];
+      segmentsHi = [{ type: "paved", flex: 100, label: "✓ 0.0 - " + len.toFixed(1) + " किमी (पूर्णतः हस्तांतरित एवं चालू)", traffic: true }];
+    } else {
+      const flex1 = Math.max(10, Math.round((bStart / len) * 100));
+      const flex2 = Math.max(10, Math.round(((bEnd - bStart) / len) * 100));
+      const flex3 = Math.max(10, 100 - flex1 - flex2);
+
+      segments = [
+        { type: "paved", flex: flex1, label: "✓ 0.0 - " + bStart.toFixed(1) + " Km (Paved)", traffic: true },
+        { type: "gap", flex: flex2, label: "P-" + bLabel + " SEVERED", reason: bottleneckSubEn },
+        { type: "isolated", flex: flex3, label: bEnd.toFixed(1) + " - " + len.toFixed(1) + " Km (Isolated Island)", notice: "⚠️ Machinery Blocked" }
+      ];
+      segmentsHi = [
+        { type: "paved", flex: flex1, label: "✓ 0.0 - " + bStart.toFixed(1) + " किमी (पक्की सड़क)", traffic: true },
+        { type: "gap", flex: flex2, label: "P-" + bLabel + " अवरुद्ध", reason: bottleneckSubHi },
+        { type: "isolated", flex: flex3, label: bEnd.toFixed(1) + " - " + len.toFixed(1) + " किमी (अलग-थलग खंड)", notice: "⚠️ मशीनरी अवरुद्ध" }
+      ];
+    }
+
+    const ribbonCfg = {
+      title: (p.project_name || "Custom Ingested Corridor") + " • Physical Corridor Strip",
+      titleHi: (p.project_name || "कस्टम प्रविष्ट गलियारा") + " • भौतिक गलियारा स्ट्रिप",
+      sub: "Bhoomi Rashi & Cadastral Vector Telemetry • Total Chainage: 0.0 Km to " + len.toFixed(1) + " Km",
+      subHi: "भूमि राशि एवं भू-कर वेक्टर टेलीमेट्री • कुल चेनेज: 0.0 किमी से " + len.toFixed(1) + " किमी",
+      pci: pciStr,
+      status: statusEn,
+      statusHi: statusHi,
+      frontage: contiguousEnd.toFixed(2) + " Km / " + len.toFixed(2) + " Km",
+      frontageHi: contiguousEnd.toFixed(2) + " किमी / " + len.toFixed(2) + " किमी",
+      frontageSub: frontageSubEn,
+      frontageSubHi: frontageSubHi,
+      bottleneck: bottleneckEn,
+      bottleneckHi: bottleneckHi,
+      bottleneckSub: bottleneckSubEn,
+      bottleneckSubHi: bottleneckSubHi,
+      compensation: "₹" + frozenCr + " Cr Locked",
+      compensationHi: "₹" + frozenCr + " करोड़ अवरुद्ध",
+      delay: "₹" + delayCr + " Cr / month",
+      delayHi: "₹" + delayCr + " करोड़ / माह",
+      milestones: milestones,
+      milestonesHi: milestonesHi,
+      segments: segments,
+      segmentsHi: segmentsHi
+    };
+
+    this.currentRibbonCfg = ribbonCfg;
+
+    if (titleEl) titleEl.innerText = "🛣️ " + (isHindi ? ribbonCfg.titleHi : ribbonCfg.title);
+    if (subEl) subEl.innerText = isHindi ? ribbonCfg.subHi : ribbonCfg.sub;
+    if (pciDisplay) pciDisplay.innerText = ribbonCfg.pci;
+    if (pciStatus) pciStatus.innerText = isHindi ? ribbonCfg.statusHi : ribbonCfg.status;
+    if (mFrontage) mFrontage.innerText = isHindi ? (ribbonCfg.frontageHi || ribbonCfg.frontage) : ribbonCfg.frontage;
+    if (mFrontageSub) mFrontageSub.innerText = isHindi ? ribbonCfg.frontageSubHi : ribbonCfg.frontageSub;
+    if (mBottleneck) mBottleneck.innerText = isHindi ? ribbonCfg.bottleneckHi : ribbonCfg.bottleneck;
+    if (mBottleneckSub) mBottleneckSub.innerText = isHindi ? ribbonCfg.bottleneckSubHi : ribbonCfg.bottleneckSub;
+    if (mCompensation) mCompensation.innerText = isHindi ? ribbonCfg.compensationHi : ribbonCfg.compensation;
+    if (mDelay) mDelay.innerText = isHindi ? ribbonCfg.delayHi : ribbonCfg.delay;
+
+    if (ribbonCfg.pci === "100.0%") {
+      if (pciDisplay) pciDisplay.classList.add("unlocked");
+      if (pciStatus) pciStatus.classList.add("unlocked");
+      if (tileBottleneck) tileBottleneck.classList.add("unlocked");
+    }
+
+    if (milestonesEl) {
+      const activeMilestones = (isHindi && ribbonCfg.milestonesHi) ? ribbonCfg.milestonesHi : ribbonCfg.milestones;
+      milestonesEl.innerHTML = activeMilestones.map(m => 
+        '<span class="' + (m.alert ? 'milestone-highlight' : '') + '">' + m.label + '</span>'
+      ).join("");
+    }
+
+    if (segTrack) {
+      const activeSegs = (isHindi && ribbonCfg.segmentsHi) ? ribbonCfg.segmentsHi : ribbonCfg.segments;
+      segTrack.innerHTML = activeSegs.map(seg => {
+        if (seg.type === "paved") {
+          return '<div class="highway-seg highway-seg-paved" style="flex: ' + seg.flex + ';" title="' + seg.label + '">' +
+                 '<div class="seg-center-line"></div>' +
+                 '<div class="seg-badge-pill">' + seg.label + '</div>' +
+                 (seg.traffic ? '<div class="highway-traffic-marker">🚗 🚚 💨</div>' : '') +
+                 '</div>';
+        } else if (seg.type === "gap") {
+          return '<div class="highway-seg highway-seg-fracture" id="highway-seg-gap" style="flex: ' + Math.max(seg.flex, 10) + '; min-width: 125px;" title="' + seg.reason + '">' +
+                 '<div class="fracture-crack-overlay"></div>' +
+                 '<div class="hazard-barricades">' +
+                 '<span class="hazard-beacon">🚨</span>' +
+                 '<span class="hazard-stripes">' + (isHindi ? "🚧 अवरुद्ध 🚧" : "🚧 BLOCKED 🚧") + '</span>' +
+                 '</div>' +
+                 '<div class="fracture-tag">' + seg.label + '</div>' +
+                 '</div>';
+        } else {
+          return '<div class="highway-seg highway-seg-isolated" id="highway-seg-3" style="flex: ' + seg.flex + ';" title="' + seg.label + '">' +
+                 '<div class="seg-center-line"></div>' +
+                 '<div class="seg-badge-pill">' + seg.label + '</div>' +
+                 '<div class="isolated-notice">' + seg.notice + '</div>' +
+                 '</div>';
+        }
+      }).join("");
+    }
+  }
+
   updateHighwayRibbon(p) {
     if (!p) return;
     this.isRibbonUnlocked = false; // Reset unlock state on corridor switch
@@ -1046,6 +1266,16 @@ class ProjectTracker {
 
     const pid = p.project_id;
     const len = p.corridor_length_km || 12.0;
+
+    // Route arbitrary, dynamic, or uploaded corridors directly to dynamic ribbon builder
+    const knownPresets = ["NHAI-NE7-PKG-04", "NHAI-NE4-PKG-17", "NHAI-NE5-PKG-05", "NHAI-NH319B-PKG-06", "NHAI-NE2-PKG-02", "NHAI-PURVANCHAL-PKG03"];
+    if (p.is_custom || !knownPresets.includes(pid)) {
+      const liveParcels = (window.dataStore && window.dataStore.parcels && window.dataStore.parcels.length) ? window.dataStore.parcels : [];
+      if (liveParcels.length > 0) {
+        this.updateHighwayRibbonFromParcels(p, liveParcels);
+        return;
+      }
+    }
 
     // Corridor-specific ribbon configurations matching authentic cadastral datasets
     let ribbonCfg = {
@@ -1613,3 +1843,5 @@ window.switchRibbonGis = function() {
     if (mapTab) mapTab.click();
   }
 };
+
+window.simulateInjunctionVacation = window.toggleRibbonSimulation;
