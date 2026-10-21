@@ -604,7 +604,9 @@ class AppController {
     this.setText("insp-owner", p.owner_name);
     this.setText("insp-chainage", `KM ${p.chainage_start_km} - KM ${p.chainage_end_km} (${(p.chainage_end_km - p.chainage_start_km).toFixed(1)} km)`);
     this.setText("insp-state", p.state);
-    this.setText("insp-area", `${p.polygon_area_sqm.toLocaleString()} sqm (RoR: ${p.ror_area_sqm.toLocaleString()} sqm)`);
+    const polyArea = (p.polygon_area_sqm || p.area_sqm || 10000).toLocaleString();
+    const rorArea = (p.ror_area_sqm || p.polygon_area_sqm || p.area_sqm || 10000).toLocaleString();
+    this.setText("insp-area", `${polyArea} sqm (RoR: ${rorArea} sqm)`);
     this.setText("insp-comp", `Disbursed ₹${(p.disbursed_amount_inr / 1e7).toFixed(2)} Cr / Sanctioned ₹${(p.sanctioned_amount_inr / 1e7).toFixed(2)} Cr`);
     this.setText("insp-utr", p.bank_utr || "None / Unreconciled");
     this.setText("insp-disputes", p.dispute_details || "Clear");
@@ -822,7 +824,13 @@ class AppController {
 
     if (sampleData) {
       textarea.value = JSON.stringify(sampleData, null, 2);
-      this.handleCustomDataApply();
+      this.syncIngestedCorridor({
+        project_name: sampleData.project_name,
+        alignment_length_km: sampleData.alignment_length_km,
+        source_label: key === "UP_PURVANCHAL" ? "UP Purvanchal (Package III)" : "Maharashtra Samruddhi (Pkg 14)"
+      }, sampleData.parcels);
+      this.switchTab("cockpit");
+      this.showNotification("Loaded " + sampleData.project_name + "! Officer Workflow & Physical Ribbon Active.", "success");
     }
   }
 
@@ -839,6 +847,30 @@ class AppController {
       }
       if (typeof p.parcel_id === "undefined") {
         p.parcel_id = idx + 1;
+      }
+      if (typeof p.polygon_area_sqm === "undefined") {
+        p.polygon_area_sqm = Number(p.area_sqm || p.acquired_area_sqm || 10000);
+      }
+      if (typeof p.ror_area_sqm === "undefined") {
+        p.ror_area_sqm = p.polygon_area_sqm;
+      }
+      if (typeof p.survey_number === "undefined") {
+        p.survey_number = String(p.parcel_id || (idx + 101));
+      }
+      if (typeof p.sub_division === "undefined") {
+        p.sub_division = "1";
+      }
+      if (typeof p.ulpin === "undefined") {
+        p.ulpin = "IN" + String(idx + 101).padStart(12, "0");
+      }
+      if (typeof p.owner_name === "undefined") {
+        p.owner_name = "Landholder " + (idx + 1);
+      }
+      if (typeof p.sanctioned_amount_inr === "undefined") {
+        p.sanctioned_amount_inr = 25000000;
+      }
+      if (typeof p.disbursed_amount_inr === "undefined") {
+        p.disbursed_amount_inr = p.court_stay ? 0 : p.sanctioned_amount_inr;
       }
       if (!p.state) {
         p.state = p.court_stay ? "InjunctionImposed" : "ConstructionReady";
@@ -1125,7 +1157,7 @@ class AppController {
 
   handleCustomDataApply() {
     const textarea = document.getElementById("custom-json-input");
-    if (!textarea || !textarea.value.trim()) {
+    if (!textarea || typeof textarea.value !== "string" || !textarea.value.trim()) {
       this.showNotification("Please provide valid JSON input.", "warning");
       return;
     }
@@ -1557,15 +1589,17 @@ if (typeof window !== "undefined") {
       prompt.classList.add("prompt-hidden");
       setTimeout(() => { prompt.style.display = "none"; }, 350);
     }
-    sessionStorage.setItem("dharti_gis_prompt_dismissed", "1");
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem("dharti_gis_prompt_dismissed", "1");
+    }
   };
 
   window.initGisPromptTimer = function() {
-    if (sessionStorage.getItem("dharti_gis_prompt_dismissed") === "1") return;
+    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("dharti_gis_prompt_dismissed") === "1") return;
 
     // Show after 3.2 seconds if user is still on Tab 0
     setTimeout(() => {
-      if (sessionStorage.getItem("dharti_gis_prompt_dismissed") === "1") return;
+      if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("dharti_gis_prompt_dismissed") === "1") return;
       const activeTab = document.querySelector(".tab-content-panel.active");
       if (activeTab && activeTab.id === "panel-project-tracker") {
         const prompt = document.getElementById("gis-map-fast-prompt");
